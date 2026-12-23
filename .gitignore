@@ -1,0 +1,6 @@
+# Nunca entra no repositório: chaves e cópias com o UID preenchido
+*PRIVADO*
+vapid*.json
+.env
+.env.*
+supabase/.temp/
