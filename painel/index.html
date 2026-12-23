@@ -129,6 +129,9 @@ input[type=checkbox]{width:auto}
 .logo-bola img{width:100%;height:100%;object-fit:cover;display:block}
 .logo-bola img[hidden]{display:none}
 label.btn input[type=file]{display:none}
+.mdi-sem{display:none}
+#mdItemCorpo .itm{border:0;padding:0;margin:0;background:none}
+#mdItemCorpo .itm .hd{display:none}
 .mover-linha{display:flex;gap:8px;flex-wrap:wrap;margin:.6rem 0 .2rem}
 .aj-card{background:#fff;border-radius:28px;box-shadow:var(--shadow);padding:26px;width:min(440px,100%);max-height:calc(100vh - 40px);overflow:auto}
 .aj-hd{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:.4rem}
@@ -448,6 +451,10 @@ input:focus,textarea:focus,select:focus{border-color:var(--rosa);box-shadow:0 0 
 </div>
 
 <div class="modal" id="mdSenha" hidden><form class="login-card" id="trocaForm"><h1>Trocar senha</h1><p>Escolha uma senha nova, com pelo menos 6 caracteres.</p><label for="ts1">Nova senha</label><input id="ts1" type="password" autocomplete="new-password" required minlength="6"><label for="ts2">Repita a nova senha</label><input id="ts2" type="password" autocomplete="new-password" required minlength="6"><button class="btn" type="submit">Salvar nova senha</button><button class="linkbtn" type="button" id="tsCancelar">Cancelar</button><p class="err" id="trocaErr" hidden></p></form></div>
+<div class="modal" id="mdItem" hidden style="z-index:150" onmousedown="if(event.target===this)fecharItemModal()"><div class="aj-card">
+  <div class="aj-hd"><h3 id="mdItemTit">Editar</h3><button type="button" class="aj-x" onclick="fecharItemModal()" aria-label="Fechar">×</button></div>
+  <div id="mdItemCorpo"></div>
+</div></div>
 <div class="modal" id="mdAjuste" hidden style="z-index:200"><div class="aj-card">
   <div class="aj-hd"><h3 id="ajTitulo">Ajustar a imagem na bolinha</h3><button type="button" class="aj-x" id="ajFechar" aria-label="Fechar">×</button></div>
   <p class="aj-ajuda" id="ajAjuda">Arraste a imagem pra posicionar e use o zoom. O que fica fora do círculo não aparece no site.</p>
@@ -656,7 +663,8 @@ window.addEventListener('message',function(e){
   else if(m.kind==='item'){
     var t=TIPO_TAB[m.tipo]||'hero'; TAB=t; marcarPills(); desenharGaveta();
     var alvo=ITENS.filter(function(i){return i.tipo===m.tipo&&(i.titulo===m.titulo||(m.yt&&i.youtube_id===m.yt))})[0];
-    if(alvo){ var el=document.getElementById('it-'+alvo.id); if(el){ el.scrollIntoView({block:'center'}); el.classList.add('flash'); } }
+    if(alvo&&ESQ[m.tipo]&&ESQ[m.tipo].mover) abrirItemModal(alvo.id);
+    else if(alvo){ var el=document.getElementById('it-'+alvo.id); if(el){ el.scrollIntoView({block:'center'}); el.classList.add('flash'); } }
   }
 });
 
@@ -671,6 +679,20 @@ function desenharGaveta(){
   var r=f(); gaveta(r[0],r[1],r[2]);
 }
 
+/* --- janela de edição de um item (vídeo, marca, nicho...) --- */
+var MODAL_ID=null;
+var NOME_TIPO={video:'vídeo',marca:'marca',nicho:'nicho',servico:'serviço',feedback:'depoimento'};
+function abrirItemModal(id){
+  var it=ITENS.filter(function(i){return String(i.id)===String(id)})[0]; if(!it||!ESQ[it.tipo]) return;
+  MODAL_ID=it.id;
+  $('#mdItemTit').textContent='Editar '+(NOME_TIPO[it.tipo]||'item');
+  var corpo=$('#mdItemCorpo'); corpo.innerHTML=itemForm(it.tipo,it);
+  var box=$('.itm',corpo); if(box) box.removeAttribute('id');
+  $('#mdItem').hidden=false; ligar(corpo);
+}
+function fecharItemModal(){ MODAL_ID=null; var m=$('#mdItem'); if(m) m.hidden=true; }
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&MODAL_ID) fecharItemModal(); });
+
 /* --- helpers de dados --- */
 function achar(tipo,cat){ return ITENS.filter(function(i){return i.tipo===tipo&&i.categoria===cat})[0]; }
 async function salvarLinha(row){
@@ -681,7 +703,7 @@ async function salvarLinha(row){
 async function apagarLinha(id){
   var r=await sb.from('portfolio_itens').delete().eq('id',id);
   if(r.error){ toast('Não deu pra apagar.',true); return; }
-  await carregarItens(); recarregarPrevia(); desenharGaveta(); toast('Apagado.');
+  await carregarItens(); recarregarPrevia(); desenharGaveta(); fecharItemModal(); toast('Apagado.');
 }
 function slug(s){ return String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
 function ytId(v){
@@ -721,7 +743,7 @@ function contatoForm(){
 
 /* --- lista de itens --- */
 var ESQ={
-  video:{novo:'Adicionar vídeo',campos:[['youtube_id','yt','Link do vídeo no YouTube','Pode ser vídeo não listado. Cole o link inteiro.'],['titulo','txt','Nome do vídeo'],['categoria','nicho','Nicho'],['ordem','num','Ordem (1 aparece primeiro)','Mais fácil: use os botões Mover aqui embaixo. Eles reorganizam os outros vídeos do mesmo nicho sozinhos.'],['ativo','chk','Mostrar no site']],mover:true,nome:function(i){return i.titulo||i.youtube_id}},
+  video:{novo:'Adicionar vídeo',campos:[['titulo','txt','Nome da marca'],['youtube_id','yt','Link ou ID do vídeo do YouTube','Pode ser vídeo não listado. Cole o link inteiro.'],['categoria','nicho','Nicho'],['ativo','chk','Mostrar no site']],mover:true,nome:function(i){return i.titulo||i.youtube_id}},
   nicho:{novo:'Adicionar nicho',campos:[['titulo','txt','Nome'],['ordem','num','Ordem']],mover:true,nome:function(i){return i.titulo}},
   servico:{novo:'Adicionar serviço',campos:[['titulo','txt','Nome'],['texto_pt','area','Frase curta'],['ordem','num','Ordem'],['ativo','chk','Mostrar no site']],mover:true,nome:function(i){return i.titulo}},
   feedback:{novo:'Adicionar depoimento',campos:[['titulo','txt','Nome ou @ da marca'],['texto_pt','area','Depoimento'],['logo_url','img','Logo ou foto da marca'],['ordem','num','Ordem'],['ativo','chk','Mostrar no site']],nome:function(i){return i.titulo}},
@@ -746,8 +768,8 @@ function campoHtml(c,v,tipo){
 }
 function itemForm(tipo,it){
   var e=ESQ[tipo]; it=it||{};
-  var corpo=e.campos.map(function(c){return campoHtml(c,it[c[0]]==null?(c[0]==='ordem'?'':it[c[0]]):it[c[0]],tipo)}).join('');
-  return '<div class="itm'+(it.id?'':' novo')+'" id="it-'+(it.id||'novo-'+tipo)+'" data-tipo="'+tipo+'" data-id="'+(it.id||'')+'"><div class="hd"><span>'+(it.id?esc(e.nome(it)):'＋ '+esc(e.novo))+'</span></div>'+corpo+(it.id&&e.mover?'<div class="mover-linha"><button type="button" class="btn ghost small" data-act="mover" data-dir="-1">← Mover pra trás</button><button type="button" class="btn ghost small" data-act="mover" data-dir="1">Mover pra frente →</button></div>':'')+'<div class="bt"><button class="btn small" data-act="salvar-item">'+(it.id?'Salvar':'Adicionar')+'</button>'+(it.id?'<button class="btn danger small" data-act="apagar-item">Apagar</button>':'')+'</div></div>';
+  var corpo=e.campos.filter(function(c){return !(e.mover&&c[0]==='ordem')}).map(function(c){return campoHtml(c,it[c[0]]==null?(c[0]==='ordem'?'':it[c[0]]):it[c[0]],tipo)}).join('');
+  return '<div class="itm'+(it.id?'':' novo')+'" id="it-'+(it.id||'novo-'+tipo)+'" data-tipo="'+tipo+'" data-id="'+(it.id||'')+'"><div class="hd"><span>'+(it.id?esc(e.nome(it)):'＋ '+esc(e.novo))+'</span></div>'+corpo+(it.id&&e.mover?'<div class="mover-linha"><button type="button" class="btn ghost small" data-act="mover" data-dir="-1">← Mover pra trás</button><button type="button" class="btn ghost small" data-act="mover" data-dir="1">Mover pra frente →</button></div>':'')+'<div class="bt"><button class="btn small" data-act="salvar-item">'+(it.id?'Salvar':'Adicionar')+'</button>'+(it.id?'<button class="btn danger small" data-act="apagar-item">Excluir</button>':'')+'</div></div>';
 }
 function lista(tipo,filtro){
   var itens=ITENS.filter(function(i){return i.tipo===tipo&&(!filtro||filtro(i))});
@@ -840,8 +862,8 @@ function ajConfirmar(){
 })();
 
 /* --- ações --- */
-function ligar(){
-  var d=$('#drawer');
+function ligar(raiz){
+  var d=raiz||$('#drawer');
   $$('[data-act="salvar-texto"]',d).forEach(function(b){ b.onclick=async function(){
     var blk=b.closest('.blk'), key=blk.dataset.key, it=achar('texto',key);
     var row={tipo:'texto',titulo:key,categoria:key,texto_pt:$('[data-f=pt]',blk).value,texto_en:$('[data-f=en]',blk).value,ativo:true};
@@ -895,6 +917,7 @@ function ligar(){
     var t=lst[ia]; lst[ia]=lst[ib]; lst[ib]=t;
     for(var n=0;n<lst.length;n++){ if(lst[n].ordem!==n+1){ var r=await sb.from('portfolio_itens').update({ordem:n+1}).eq('id',lst[n].id); if(r.error){ toast('Não deu pra mover.',true); return; } } }
     await carregarItens(); recarregarPrevia(); desenharGaveta(); toast('Ordem salva!');
+    if(MODAL_ID){ abrirItemModal(MODAL_ID); return; }
     var el=document.getElementById('it-'+box.dataset.id); if(el){ el.scrollIntoView({block:'center'}); el.classList.add('flash'); }
   };});
   $$('[data-act="salvar-item"]',d).forEach(function(b){ b.onclick=async function(){
@@ -912,9 +935,9 @@ function ligar(){
     if(tipo==='nicho'){ if(!row.titulo){ toast('Escreva o nome do nicho.',true); return; } if(!row.id) row.categoria=slug(row.titulo); }
     if(!row.titulo){ toast('Preencha o nome.',true); return; }
     if(tipo==='data'&&(!row.data_mes||!row.data_dia||row.data_mes<1||row.data_mes>12||row.data_dia<1||row.data_dia>31)){ toast('Confira o mês e o dia.',true); return; }
-    if(row.ordem==null) row.ordem=ITENS.filter(function(i){return i.tipo===tipo}).length+1;
+    if(row.ordem==null){ if(row.id&&row.ordem===undefined) delete row.ordem; else row.ordem=ITENS.filter(function(i){return i.tipo===tipo}).length+1; }
     if(row.ativo===undefined) row.ativo=true;
-    if(await salvarLinha(row)){ toast('Salvo!'); desenharGaveta(); }
+    if(await salvarLinha(row)){ toast('Salvo!'); desenharGaveta(); fecharItemModal(); }
   };});
   $$('[data-act="apagar-item"]',d).forEach(function(b){ b.onclick=function(){
     var box=b.closest('.itm'); if(confirm('Apagar este item? Não dá pra desfazer.')) apagarLinha(box.dataset.id);
