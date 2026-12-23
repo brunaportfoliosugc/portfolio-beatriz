@@ -1058,8 +1058,8 @@ body.editor .reveal{ opacity:1 !important; transform:none !important; }
     (textos || []).forEach(function(t){
       if (!t.categoria || !t.texto_pt) return;
       $$('[data-texto="' + t.categoria + '"]').forEach(function(el){
-        el.setAttribute('data-pt', t.texto_pt);
-        el.setAttribute('data-en', t.texto_en || t.texto_pt);
+        el.setAttribute('data-pt', String(t.texto_pt).replace(/\r\n?/g, '\n'));
+        el.setAttribute('data-en', String(t.texto_en || t.texto_pt).replace(/\r\n?/g, '\n'));
       });
     });
   }
