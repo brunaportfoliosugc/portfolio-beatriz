@@ -721,9 +721,9 @@ function contatoForm(){
 
 /* --- lista de itens --- */
 var ESQ={
-  video:{novo:'Adicionar vídeo',campos:[['youtube_id','yt','Link do vídeo no YouTube','Pode ser vídeo não listado. Cole o link inteiro.'],['titulo','txt','Nome do vídeo'],['categoria','nicho','Nicho'],['ordem','num','Ordem (1 aparece primeiro)'],['ativo','chk','Mostrar no site']],nome:function(i){return i.titulo||i.youtube_id}},
-  nicho:{novo:'Adicionar nicho',campos:[['titulo','txt','Nome'],['ordem','num','Ordem']],nome:function(i){return i.titulo}},
-  servico:{novo:'Adicionar serviço',campos:[['titulo','txt','Nome'],['texto_pt','area','Frase curta'],['ordem','num','Ordem'],['ativo','chk','Mostrar no site']],nome:function(i){return i.titulo}},
+  video:{novo:'Adicionar vídeo',campos:[['youtube_id','yt','Link do vídeo no YouTube','Pode ser vídeo não listado. Cole o link inteiro.'],['titulo','txt','Nome do vídeo'],['categoria','nicho','Nicho'],['ordem','num','Ordem (1 aparece primeiro)','Mais fácil: use os botões Mover aqui embaixo. Eles reorganizam os outros vídeos do mesmo nicho sozinhos.'],['ativo','chk','Mostrar no site']],mover:true,nome:function(i){return i.titulo||i.youtube_id}},
+  nicho:{novo:'Adicionar nicho',campos:[['titulo','txt','Nome'],['ordem','num','Ordem']],mover:true,nome:function(i){return i.titulo}},
+  servico:{novo:'Adicionar serviço',campos:[['titulo','txt','Nome'],['texto_pt','area','Frase curta'],['ordem','num','Ordem'],['ativo','chk','Mostrar no site']],mover:true,nome:function(i){return i.titulo}},
   feedback:{novo:'Adicionar depoimento',campos:[['titulo','txt','Nome ou @ da marca'],['texto_pt','area','Depoimento'],['logo_url','img','Logo ou foto da marca'],['ordem','num','Ordem'],['ativo','chk','Mostrar no site']],nome:function(i){return i.titulo}},
   marca:{novo:'Adicionar marca',campos:[['titulo','txt','Nome da marca'],['logo_url','img','Logo'],['ativo','chk','Mostrar no site']],mover:true,nome:function(i){return i.titulo}},
   data:{novo:'Adicionar data',campos:[['titulo','txt','Nome'],['data_mes','num','Mês (1 a 12)'],['data_dia','num','Dia (1 a 31)'],['ativo','chk','Mostrar no site']],nome:function(i){return i.titulo}}
@@ -885,9 +885,14 @@ function ligar(){
   $$('[data-act="mover"]',d).forEach(function(b){ b.onclick=async function(){
     var box=b.closest('.itm'), tipo=box.dataset.tipo, dir=parseInt(b.dataset.dir,10);
     var lst=ITENS.filter(function(i){return i.tipo===tipo}).sort(function(a,c){return (a.ordem==null?1e9:a.ordem)-(c.ordem==null?1e9:c.ordem)});
-    var idx=lst.findIndex(function(i){return String(i.id)===String(box.dataset.id)}), alvo=idx+dir;
-    if(idx<0||alvo<0||alvo>=lst.length){ toast(dir<0?'Ela já é a primeira.':'Ela já é a última.'); return; }
-    var t=lst[idx]; lst[idx]=lst[alvo]; lst[alvo]=t;
+    var eu=lst.filter(function(i){return String(i.id)===String(box.dataset.id)})[0];
+    if(!eu) return;
+    /* vídeo só troca de lugar com vídeos do mesmo nicho; os outros nichos não mudam */
+    var grp=tipo==='video'?lst.filter(function(i){return (i.categoria||'')===(eu.categoria||'')}):lst;
+    var idx=grp.indexOf(eu), alvo=idx+dir;
+    if(idx<0||alvo<0||alvo>=grp.length){ toast(dir<0?'Já é o primeiro.':'Já é o último.'); return; }
+    var ia=lst.indexOf(grp[idx]), ib=lst.indexOf(grp[alvo]);
+    var t=lst[ia]; lst[ia]=lst[ib]; lst[ib]=t;
     for(var n=0;n<lst.length;n++){ if(lst[n].ordem!==n+1){ var r=await sb.from('portfolio_itens').update({ordem:n+1}).eq('id',lst[n].id); if(r.error){ toast('Não deu pra mover.',true); return; } } }
     await carregarItens(); recarregarPrevia(); desenharGaveta(); toast('Ordem salva!');
     var el=document.getElementById('it-'+box.dataset.id); if(el){ el.scrollIntoView({block:'center'}); el.classList.add('flash'); }
