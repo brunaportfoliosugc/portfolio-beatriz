@@ -351,6 +351,9 @@ section{ position:relative; scroll-margin-top:var(--nav-h); }
   display:flex; align-items:center; justify-content:center; flex-shrink:0;
   width:124px; height:124px; border-radius:50%; overflow:hidden; box-shadow:0 4px 14px rgba(60,30,30,.16);
 }
+/* a logo só aparece quando o site já escolheu o estilo certo dela (evita piscar quadrada e cinza) */
+.brand-tile:not(.is-nome){ transition:opacity .3s; }
+.brand-tile:not(.is-nome):not(.is-pronta){ opacity:0; }
 .brand-tile img{ max-width:88%; max-height:62%; width:auto; height:auto; opacity:.8; filter:var(--logo-filtro); }
 .brand-tile img.is-exemplo{ max-height:72%; opacity:.85; filter:var(--logo-filtro-exemplo); }
 /* foto: preenche o espaço todo */
@@ -1199,7 +1202,10 @@ body.editor .reveal{ opacity:1 !important; transform:none !important; }
   /* a imagem preenche o formato: fundo liso = o formato ganha a cor; foto = preenche; logo solto = no meio (branco vira a cor escura) */
   function ajustarLogoMarca(img){
     var tile = img.parentElement;
-    function porFormato(){ var r = img.naturalWidth / img.naturalHeight; img.classList.toggle('is-foto', r > 0.75 && r < 1.34); }
+    function pronto(){ tile.classList.add('is-pronta'); }
+    setTimeout(pronto, 3000);   /* se algo demorar, mostra mesmo assim */
+    img.addEventListener('error', pronto);
+    function porFormato(){ var r = img.naturalWidth / img.naturalHeight; img.classList.toggle('is-foto', r > 0.75 && r < 1.34); pronto(); }
     function rodar(){
       var copia = new Image();
       copia.crossOrigin = 'anonymous';
@@ -1223,6 +1229,7 @@ body.editor .reveal{ opacity:1 !important; transform:none !important; }
             if (n > 0 && soma / n > 0.8) img.classList.add('is-clara');
           }
         } catch (e){ porFormato(); }
+        pronto();
       };
       copia.src = img.currentSrc || img.src;
     }
