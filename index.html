@@ -369,7 +369,7 @@ section{ position:relative; scroll-margin-top:var(--nav-h); }
 .about-title{ font-size:clamp(1.9rem,3.6vw,2.6rem); margin:2px 0 22px; }
 .about-title .hl-box, .about-title .hl-cursor{ display:none; }
 .about-title .script{ font-style:italic; color:var(--rose); }
-#notesText{ font-size:1.12rem; line-height:1.7; color:var(--text); max-width:60ch; }
+#notesText{ font-size:1.12rem; line-height:1.7; color:var(--text); max-width:60ch; white-space:pre-line; }
 .notes-highlight{ background:linear-gradient(transparent 60%, var(--highlight) 0); }
 
 /* ============================================================
@@ -387,6 +387,12 @@ section{ position:relative; scroll-margin-top:var(--nav-h); }
 .folder-tab:hover{ border-color:var(--rose); }
 .folder-tab.is-active{ background:var(--ink); color:var(--bg-alt); border-color:var(--ink); }
 
+.fileiras{ display:flex; flex-direction:column; gap:clamp(40px,6vw,64px); }
+.fileira-titulo{ font-size:clamp(1.7rem,3.4vw,2.4rem); margin:0 0 14px; color:var(--ink); }
+.fileira-titulo::after{ content:""; display:inline-block; width:.5em; height:.5em; margin-left:.35em; border-radius:50%; background:var(--rose); vertical-align:.12em; }
+.fileira .files-grid{ cursor:grab; }
+.fileira .files-grid.is-dragging{ cursor:grabbing; scroll-snap-type:none; scroll-behavior:auto; }
+.fileira .files-grid.is-dragging .file-card{ pointer-events:none; }
 .catalog{ position:relative; }
 .catalog-arrow{
   position:absolute; top:50%; z-index:5; width:46px; height:46px; margin-top:-23px; border-radius:var(--radius-round);
@@ -810,13 +816,8 @@ body.editor .reveal{ opacity:1 !important; transform:none !important; }
       </div>
       <span class="finder-count" id="finderCount"></span>
     </div>
-    <nav class="folder-tabs" id="folderTabs"></nav>
     <p class="portfolio-vazio" id="portfolioVazio" data-texto="portfolio_vazio" data-pt="Em breve, novos vídeos por aqui." hidden>Em breve, novos vídeos por aqui.</p>
-    <div class="catalog reveal" id="catalogo">
-      <button type="button" class="catalog-arrow catalog-arrow--prev" id="videosPrev" aria-label="Vídeos anteriores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <div class="files-grid" id="filesGrid"></div>
-      <button type="button" class="catalog-arrow catalog-arrow--next" id="videosNext" aria-label="Próximos vídeos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
-    </div>
+    <div class="fileiras" id="fileiras"></div>
   </div>
 </section>
 
@@ -1195,10 +1196,12 @@ body.editor .reveal{ opacity:1 !important; transform:none !important; }
     if (img.complete && img.naturalWidth) rodar(); else img.addEventListener('load', rodar);
   }
 
-  /* ===================== Portfólio ===================== */
-  var nichoAtivo = null;
+  /* ===================== Portfólio: uma fileira por nicho (estilo Netflix) ===================== */
+  var setasDasFileiras = [];
+  var SETA_ESQ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';
+  var SETA_DIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
   function montarPortfolio(nichos, videos){
-    var grade = $('#filesGrid'), abas = $('#folderTabs');
+    var raiz = $('#fileiras');
     var vids = (videos || []).filter(function(v){ return v.titulo; });
     var lista = (nichos || []).filter(function(n){ return n.categoria && n.titulo; });
     /* sem nichos cadastrados: usa as categorias dos próprios vídeos */
@@ -1206,75 +1209,61 @@ body.editor .reveal{ opacity:1 !important; transform:none !important; }
       var vistos = {};
       vids.forEach(function(v){ if (v.categoria && !vistos[v.categoria]){ vistos[v.categoria] = 1; lista.push({ categoria: v.categoria, titulo: v.categoria }); } });
     }
-    /* só mostra nichos que têm vídeo */
+    /* só mostra nichos que têm vídeo (a ordem é a que está no painel) */
     lista = lista.filter(function(n){ return vids.some(function(v){ return v.categoria === n.categoria; }); });
     var semNicho = vids.filter(function(v){ return !lista.some(function(n){ return n.categoria === v.categoria; }); });
-    abas.innerHTML = ''; grade.innerHTML = '';
+    if (semNicho.length) lista.push({ categoria: '__outros', titulo: 'Outros', texto_en: 'Others' });
+    raiz.innerHTML = ''; setasDasFileiras = [];
     var vazio = !vids.length;
     $('#portfolioVazio').hidden = !vazio;
-    $('#catalogo').hidden = vazio;
-    abas.hidden = vazio || lista.length < 2 && !semNicho.length;
+    raiz.hidden = vazio;
     if (vazio){ contarVideos(); return; }
     lista.forEach(function(n){
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'folder-tab';
-      b.setAttribute('data-filter', n.categoria);
-      b.setAttribute('data-tipo', 'nicho');
-      b.setAttribute('data-titulo', n.titulo);
-      b.setAttribute('data-pt', n.titulo);
-      b.setAttribute('data-en', n.texto_en || n.titulo);
-      b.textContent = L(n.titulo, n.texto_en);
-      abas.appendChild(b);
+      var doNicho = n.categoria === '__outros' ? semNicho : vids.filter(function(v){ return v.categoria === n.categoria; });
+      if (!doNicho.length) return;
+      var fileira = document.createElement('section');
+      fileira.className = 'fileira';
+      fileira.setAttribute('data-cat', n.categoria);
+      var h = document.createElement('h3');
+      h.className = 'fileira-titulo';
+      h.setAttribute('data-tipo', 'nicho');
+      h.setAttribute('data-titulo', n.titulo);
+      h.setAttribute('data-pt', n.titulo);
+      h.setAttribute('data-en', n.texto_en || n.titulo);
+      h.textContent = L(n.titulo, n.texto_en);
+      fileira.appendChild(h);
+      var cat = document.createElement('div'); cat.className = 'catalog';
+      var ant = document.createElement('button'); ant.type = 'button'; ant.className = 'catalog-arrow catalog-arrow--prev'; ant.setAttribute('aria-label', 'Vídeos anteriores'); ant.innerHTML = SETA_ESQ;
+      var prox = document.createElement('button'); prox.type = 'button'; prox.className = 'catalog-arrow catalog-arrow--next'; prox.setAttribute('aria-label', 'Próximos vídeos'); prox.innerHTML = SETA_DIR;
+      var grade = document.createElement('div'); grade.className = 'files-grid';
+      doNicho.forEach(function(v){
+        var card = document.createElement('div');
+        card.className = 'file-card';
+        card.setAttribute('data-cat', n.categoria);
+        card.setAttribute('data-tipo', 'video');
+        card.setAttribute('data-titulo', v.titulo);
+        card.setAttribute('data-title', v.titulo);
+        if (v.youtube_id){ card.setAttribute('data-youtube', v.youtube_id); card.setAttribute('data-yt', v.youtube_id); }
+        var thumb = '<div class="file-thumb">';
+        if (v.youtube_id) thumb += '<img class="file-thumb-img" loading="lazy" alt="" src="https://i.ytimg.com/vi/' + encodeURIComponent(v.youtube_id) + '/oardefault.jpg" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=\'https://i.ytimg.com/vi/' + encodeURIComponent(v.youtube_id) + '/hqdefault.jpg\'}">';
+        thumb += '<div class="play-badge"><div class="circle"><span class="play-triangle"></span></div></div></div>';
+        card.innerHTML = thumb + '<div class="file-meta"><span class="fname">' + esc(v.titulo) + '</span></div>';
+        grade.appendChild(card);
+      });
+      cat.appendChild(ant); cat.appendChild(grade); cat.appendChild(prox);
+      fileira.appendChild(cat);
+      raiz.appendChild(fileira);
+      setasDasFileiras.push(ligarSetas(grade, ant, prox));
+      arrastarComMouse(grade);
     });
-    if (semNicho.length && lista.length){
-      var t = document.createElement('button');
-      t.type = 'button'; t.className = 'folder-tab';
-      t.setAttribute('data-filter', '__outros');
-      t.setAttribute('data-pt', 'Outros'); t.setAttribute('data-en', 'Others');
-      t.textContent = L('Outros', 'Others');
-      abas.appendChild(t);
-    }
-    vids.forEach(function(v, i){
-      var card = document.createElement('div');
-      card.className = 'file-card';
-      var cat = lista.some(function(n){ return n.categoria === v.categoria; }) ? v.categoria : '__outros';
-      card.setAttribute('data-cat', cat);
-      card.setAttribute('data-tipo', 'video');
-      card.setAttribute('data-titulo', v.titulo);
-      card.setAttribute('data-title', v.titulo);
-      if (v.youtube_id){ card.setAttribute('data-youtube', v.youtube_id); card.setAttribute('data-yt', v.youtube_id); }
-      var thumb = '<div class="file-thumb">';
-      if (v.youtube_id) thumb += '<img class="file-thumb-img" loading="lazy" alt="" src="https://i.ytimg.com/vi/' + encodeURIComponent(v.youtube_id) + '/oardefault.jpg" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=\'https://i.ytimg.com/vi/' + encodeURIComponent(v.youtube_id) + '/hqdefault.jpg\'}">';
-      thumb += '<div class="play-badge"><div class="circle"><span class="play-triangle"></span></div></div></div>';
-      card.innerHTML = thumb + '<div class="file-meta"><span class="fname">' + esc(v.titulo) + '</span></div>';
-      grade.appendChild(card);
-    });
-    var primeira = $('.folder-tab', abas);
-    filtrar(primeira ? primeira.getAttribute('data-filter') : null);
-  }
-  function filtrar(cat){
-    nichoAtivo = cat;
-    $$('#folderTabs .folder-tab').forEach(function(b){ b.classList.toggle('is-active', b.getAttribute('data-filter') === cat); });
-    $$('#filesGrid .file-card').forEach(function(c){ c.classList.toggle('is-hidden', !!cat && c.getAttribute('data-cat') !== cat); });
-    var g = $('#filesGrid'); if (g) g.scrollLeft = 0;
-    contarVideos(); if (atualizarSetasVideos) atualizarSetasVideos();
+    contarVideos(); atualizarSetasVideos();
   }
   function contarVideos(){
     var el = $('#finderCount'); if (!el) return;
-    var n = $$('#filesGrid .file-card:not(.is-hidden)').length;
+    var n = $$('#fileiras .file-card').length;
     el.textContent = n ? n + (n === 1 ? L(' vídeo', ' video') : L(' vídeos', ' videos')) : '';
   }
-  function rotularCards(){
-    $$('#filesGrid .file-card').forEach(function(card){
-      var tab = $('.folder-tab[data-filter="' + card.getAttribute('data-cat') + '"]');
-      var meta = $('.file-meta', card);
-      if (meta){ if (tab) meta.setAttribute('data-nicho', tab.textContent.trim()); else meta.removeAttribute('data-nicho'); }
-    });
-  }
-  $('#folderTabs').addEventListener('click', function(e){
-    var b = e.target.closest('.folder-tab'); if (!b || EDITOR) return;
-    filtrar(b.getAttribute('data-filter')); rotularCards();
-  });
+  function rotularCards(){}
 
   /* ===================== Serviços ===================== */
   function montarServicos(lista){
@@ -1378,7 +1367,7 @@ body.editor .reveal{ opacity:1 !important; transform:none !important; }
   /* ===================== Vídeo (modal) e retenção ===================== */
   var modal = $('#fileModal'), frame = $('#modalVideoFrame'), ret = null;
   function ligarCards(){
-    $$('#filesGrid .file-card').forEach(function(card){
+    $$('#fileiras .file-card').forEach(function(card){
       card.addEventListener('click', function(){
         if (EDITOR) return;
         var id = card.getAttribute('data-youtube'); if (!id) return;
@@ -1423,7 +1412,7 @@ body.editor .reveal{ opacity:1 !important; transform:none !important; }
   modal.addEventListener('click', function(e){ if (e.target === modal) fecharModal(); });
 
   /* ===================== Setas e arrastar dos carrosséis ===================== */
-  var atualizarSetasVideos = null;
+  var atualizarSetasVideos = function(){ setasDasFileiras.forEach(function(f){ f(); }); };
   function ligarSetas(trilho, ant, prox){
     if (!trilho || !ant || !prox) return function(){};
     function atualizar(){
@@ -1448,7 +1437,7 @@ body.editor .reveal{ opacity:1 !important; transform:none !important; }
     });
     trilho.addEventListener('click', function(e){ if (moveu){ e.stopPropagation(); e.preventDefault(); moveu = false; } }, true);
   }
-  atualizarSetasVideos = ligarSetas($('#filesGrid'), $('#videosPrev'), $('#videosNext'));
+
   var atualizarSetasFeedback = ligarSetas($('#feedbackGrid'), $('#feedbackPrev'), $('#feedbackNext'));
   arrastarComMouse($('#feedbackGrid'));
 
@@ -1516,7 +1505,7 @@ body.editor .reveal{ opacity:1 !important; transform:none !important; }
     document.body.classList.add('editor');
     document.addEventListener('click', function(e){
       var t = e.target;
-      var item = t.closest('.file-card,.brand-tile,.feedback-folder,.widget-glass,.folder-tab[data-tipo]');
+      var item = t.closest('.file-card,.brand-tile,.feedback-folder,.widget-glass,.fileira-titulo[data-tipo]');
       var tx = t.closest('[data-texto]'), ft = t.closest('[data-foto]') || (t.closest('.hero-photo,.about-photo') ? $('img[data-foto]', t.closest('.hero-photo,.about-photo')) : null), ct = t.closest('[data-contato]');
       var msg = null;
       if (item) msg = { kind:'item', tipo: item.getAttribute('data-tipo'), titulo: item.getAttribute('data-titulo'), yt: item.getAttribute('data-yt') || '' };
