@@ -341,14 +341,14 @@ section{ position:relative; scroll-margin-top:var(--nav-h); }
 ============================================================ */
 .brands-strip{ background:var(--bg-alt); padding-block:44px 30px; overflow-x:clip; }
 .brands-title{ text-align:center; margin-bottom:22px; }
-.marquee-wrap{ overflow:hidden; position:relative; }
+.marquee-wrap{ overflow:hidden; position:relative; padding-block:14px 30px; }
 .marquee-wrap::before, .marquee-wrap::after{ content:""; position:absolute; top:0; bottom:0; width:clamp(32px,8vw,120px); z-index:2; pointer-events:none; }
 .marquee-wrap::before{ left:0; background:linear-gradient(90deg, var(--bg-alt), transparent); }
 .marquee-wrap::after{ right:0; background:linear-gradient(-90deg, var(--bg-alt), transparent); }
 .marquee-track{ display:flex; align-items:center; gap:clamp(24px,4vw,48px); width:max-content; animation:marquee 60s linear infinite; }
 .brand-tile{
   display:flex; align-items:center; justify-content:center; flex-shrink:0;
-  width:108px; height:108px; border-radius:50%; overflow:hidden; box-shadow:0 6px 18px rgba(60,30,30,.18);
+  width:124px; height:124px; border-radius:50%; overflow:hidden; box-shadow:0 4px 14px rgba(60,30,30,.16);
 }
 .brand-tile img{ max-width:88%; max-height:62%; width:auto; height:auto; opacity:.8; filter:var(--logo-filtro); }
 .brand-tile img.is-exemplo{ max-height:72%; opacity:.85; filter:var(--logo-filtro-exemplo); }
@@ -369,7 +369,7 @@ section{ position:relative; scroll-margin-top:var(--nav-h); }
 .about-title{ font-size:clamp(1.9rem,3.6vw,2.6rem); margin:2px 0 22px; }
 .about-title .hl-box, .about-title .hl-cursor{ display:none; }
 .about-title .script{ font-style:italic; color:var(--rose); }
-#notesText{ font-size:1.12rem; line-height:1.7; color:var(--text); max-width:60ch; white-space:pre-line; }
+#notesText{ font-size:1.12rem; line-height:1.7; color:var(--text); max-width:60ch; }
 .notes-highlight{ background:linear-gradient(transparent 60%, var(--highlight) 0); }
 
 /* ============================================================
@@ -387,6 +387,7 @@ section{ position:relative; scroll-margin-top:var(--nav-h); }
 .folder-tab:hover{ border-color:var(--rose); }
 .folder-tab.is-active{ background:var(--ink); color:var(--bg-alt); border-color:var(--ink); }
 
+.fileira{ scroll-margin-top:104px; }
 .fileiras{ display:flex; flex-direction:column; gap:clamp(40px,6vw,64px); }
 .fileira-titulo{ font-size:clamp(1.7rem,3.4vw,2.4rem); margin:0 0 14px; color:var(--ink); }
 .fileira-titulo::after{ content:""; display:inline-block; width:.5em; height:.5em; margin-left:.35em; border-radius:50%; background:var(--rose); vertical-align:.12em; }
@@ -669,7 +670,7 @@ a.info-value:hover{ color:var(--rose); }
   .file-meta{ padding:12px; }
   .file-meta .fname{ font-size:.84rem; }
   .hero-tag{ left:-8px; bottom:-14px; padding:12px 16px; font-size:.8rem; }
-  .brand-tile{ width:88px; height:88px; }
+  .brand-tile{ width:100px; height:100px; }
   .catalog-arrow{ width:40px; height:40px; margin-top:-20px; }
   .catalog-arrow--prev{ left:-12px; }
   .catalog-arrow--next{ right:-12px; }
@@ -817,6 +818,7 @@ body.editor .reveal{ opacity:1 !important; transform:none !important; }
       <span class="finder-count" id="finderCount"></span>
     </div>
     <p class="portfolio-vazio" id="portfolioVazio" data-texto="portfolio_vazio" data-pt="Em breve, novos vídeos por aqui." hidden>Em breve, novos vídeos por aqui.</p>
+    <nav class="folder-tabs" id="folderTabs" aria-label="Nichos"></nav>
     <div class="fileiras" id="fileiras"></div>
   </div>
 </section>
@@ -848,15 +850,6 @@ body.editor .reveal{ opacity:1 !important; transform:none !important; }
   </div>
 </section>
 
-<!-- =========================================================
-     FAIXA QUE ANDA (letreiro com os serviços)
-========================================================== -->
-<section class="faixa-servicos" id="letreiro" aria-label="O que eu faço">
-  <svg class="wave wave--top" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,35 C300,0 620,65 900,30 C1150,0 1300,55 1440,25 L1440,70 L0,70 Z"/></svg>
-  <svg class="wave wave--bottom" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,0 L1440,0 L1440,40 C1300,15 1150,60 900,35 C620,5 300,60 0,30 Z"/></svg>
-  <span data-texto="letreiro" data-pt="Vídeo UGC | Reels | Unboxing | Fotos de produto | Roteiro | Edição" hidden></span>
-  <div class="faixa-track" id="faixaTrack"></div>
-</section>
 
 <!-- =========================================================
      DEPOIMENTOS
@@ -1214,9 +1207,11 @@ body.editor .reveal{ opacity:1 !important; transform:none !important; }
     var semNicho = vids.filter(function(v){ return !lista.some(function(n){ return n.categoria === v.categoria; }); });
     if (semNicho.length) lista.push({ categoria: '__outros', titulo: 'Outros', texto_en: 'Others' });
     raiz.innerHTML = ''; setasDasFileiras = [];
+    var abas = $('#folderTabs'); abas.innerHTML = '';
     var vazio = !vids.length;
     $('#portfolioVazio').hidden = !vazio;
     raiz.hidden = vazio;
+    abas.hidden = vazio || lista.length < 2;
     if (vazio){ contarVideos(); return; }
     lista.forEach(function(n){
       var doNicho = n.categoria === '__outros' ? semNicho : vids.filter(function(v){ return v.categoria === n.categoria; });
@@ -1224,6 +1219,12 @@ body.editor .reveal{ opacity:1 !important; transform:none !important; }
       var fileira = document.createElement('section');
       fileira.className = 'fileira';
       fileira.setAttribute('data-cat', n.categoria);
+      var aba = document.createElement('button');
+      aba.type = 'button'; aba.className = 'folder-tab';
+      aba.setAttribute('data-filter', n.categoria);
+      aba.setAttribute('data-pt', n.titulo); aba.setAttribute('data-en', n.texto_en || n.titulo);
+      aba.textContent = L(n.titulo, n.texto_en);
+      abas.appendChild(aba);
       var h = document.createElement('h3');
       h.className = 'fileira-titulo';
       h.setAttribute('data-tipo', 'nicho');
@@ -1256,8 +1257,26 @@ body.editor .reveal{ opacity:1 !important; transform:none !important; }
       setasDasFileiras.push(ligarSetas(grade, ant, prox));
       arrastarComMouse(grade);
     });
+    var primeira = $('.folder-tab', abas); if (primeira) primeira.classList.add('is-active');
     contarVideos(); atualizarSetasVideos();
   }
+  function marcarAba(cat){ $$('#folderTabs .folder-tab').forEach(function(b){ b.classList.toggle('is-active', b.getAttribute('data-filter') === cat); }); }
+  $('#folderTabs').addEventListener('click', function(e){
+    var b = e.target.closest('.folder-tab'); if (!b || EDITOR) return;
+    var alvo = $('.fileira[data-cat="' + b.getAttribute('data-filter') + '"]'); if (!alvo) return;
+    marcarAba(b.getAttribute('data-filter'));
+    alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  var espiando = false;
+  window.addEventListener('scroll', function(){
+    if (espiando) return; espiando = true;
+    requestAnimationFrame(function(){
+      espiando = false;
+      var atual = null;
+      $$('#fileiras .fileira').forEach(function(f){ if (f.getBoundingClientRect().top <= 180) atual = f.getAttribute('data-cat'); });
+      if (atual) marcarAba(atual);
+    });
+  }, { passive: true });
   function contarVideos(){
     var el = $('#finderCount'); if (!el) return;
     var n = $$('#fileiras .file-card').length;
