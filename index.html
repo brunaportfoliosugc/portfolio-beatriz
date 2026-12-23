@@ -19,7 +19,7 @@ document.documentElement.classList.add('js');
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Lexend+Deca:wght@300;400;500;600;700&family=Inspiration&display=swap" rel="stylesheet">
 <style>
 /* ============================================================
    TOKENS: "Água-Viva". Rosa empoeirado, verde-sálvia e formas
@@ -70,9 +70,9 @@ document.documentElement.classList.add('js');
   --photo-scrim-0:  rgba(0,0,0,0);
   --play-bg:        rgba(59,36,48,.35);
   --on-accent:      var(--bg-alt);
-  --band-bg:        #627449;
-  --band-text:      var(--bg-alt);
-  --band-accent:    #FBE3E6;
+  --band-bg:        #E38792;
+  --band-text:      #3B2430;
+  --band-accent:    #3B2430;
   --band-line:      rgba(251,244,239,.45);
   --footer-line:    rgba(247,237,231,.18);
   --video-bg:       #000000;
@@ -97,8 +97,9 @@ document.documentElement.classList.add('js');
   --blue-dark: var(--rose);
 
   /* fontes */
-  --font-display: "Instrument Serif", "Playfair Display", Georgia, serif;
-  --font-body: "Figtree", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Quincy CF", "Quincy", "Instrument Serif", "Playfair Display", Georgia, serif;
+  --font-script: "Inspiration", "Instrument Serif", cursive;
+  --font-body: "Lexend Deca", "Segoe UI", system-ui, -apple-system, sans-serif;
 
   /* cantos (formas orgânicas) */
   --radius-blob-a: 62% 38% 51% 49% / 48% 42% 58% 52%;
@@ -712,6 +713,45 @@ body.editor [data-texto], body.editor [data-foto], body.editor [data-contato]{ o
 body.editor [data-texto]:hover, body.editor [data-foto]:hover, body.editor [data-contato]:hover{ background:var(--hover-tint); }
 body.editor .file-card, body.editor .brand-tile, body.editor .feedback-folder, body.editor .widget-glass, body.editor .folder-tab{ cursor:pointer; }
 body.editor .reveal{ opacity:1 !important; transform:none !important; }
+/* ============================================================
+   PALETA DA BEATRIZ: fundos creme/branco; verde e rosa nos textos
+   rosa #E38792, creme #F2EFE8, verde claro #9DAD6E, verde escuro #627449
+============================================================ */
+.about-title .script, .contact-cta h2 .script, .hero-cover-headline .accent{
+  font-family:var(--font-script); font-style:normal; font-size:1.32em; line-height:1; color:#E38792;
+}
+/* destaque dos servicos e do portfolio: mesma fonte do titulo, em italico */
+.section-title .destaque, .section-title em{ font-family:inherit; font-style:italic; font-size:1em; color:#E38792; }
+
+/* titulos em verde escuro */
+.section-title, .about-title, .contact-cta h2, .fileira-titulo{ color:#627449; }
+.eyebrow, .info-label{ color:#E38792; }
+
+/* fundos alternando creme e branco */
+#sobre{ background:#FFFFFF; }
+#portfolio{ background:#F2EFE8; }
+#portfolio .wave{ color:#F2EFE8; }
+#servicos{ background:#FFFFFF; }
+#contato{ background:#F2EFE8; }
+#contato .wave{ color:#F2EFE8; }
+.section--panel .widget-glass, #servicos .servico-card{ background:#FFFFFF; }
+
+/* botoes de nicho em verde */
+.folder-tab{ color:#627449; border-color:#9DAD6E; background:transparent; }
+.folder-tab:hover{ border-color:#627449; }
+.folder-tab.is-active{ background:#627449; color:#F8F6F1; border-color:#627449; }
+.fileira-titulo::after{ background:#E38792; }
+.catalog-arrow:hover{ background:#627449; border-color:#627449; }
+
+/* botoes em verde escuro */
+.btn-primary, .nav-tab.is-cta, .lang-option.is-active{ background:#627449; color:#F8F6F1; }
+.hero-link-arrow{ border-color:#627449; color:#627449; }
+.hero-link-arrow:hover{ background:#627449; color:#F8F6F1; }
+
+/* rodape rosa claro da paleta */
+.site-footer{ background:#E38792; color:#FFFFFF; }
+.footer-name{ color:#FFFFFF; }
+.footer-dot{ color:#627449; }
 </style>
 </head>
 <body class="pending">
