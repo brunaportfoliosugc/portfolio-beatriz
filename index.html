@@ -348,7 +348,7 @@ section{ position:relative; scroll-margin-top:var(--nav-h); }
 .marquee-track{ display:flex; align-items:center; gap:clamp(24px,4vw,48px); width:max-content; animation:marquee 60s linear infinite; }
 .brand-tile{
   display:flex; align-items:center; justify-content:center; flex-shrink:0;
-  width:176px; height:56px; border-radius:var(--radius-tile); overflow:hidden;
+  width:108px; height:108px; border-radius:50%; overflow:hidden; box-shadow:0 6px 18px rgba(60,30,30,.18);
 }
 .brand-tile img{ max-width:88%; max-height:62%; width:auto; height:auto; opacity:.8; filter:var(--logo-filtro); }
 .brand-tile img.is-exemplo{ max-height:72%; opacity:.85; filter:var(--logo-filtro-exemplo); }
@@ -669,7 +669,7 @@ a.info-value:hover{ color:var(--rose); }
   .file-meta{ padding:12px; }
   .file-meta .fname{ font-size:.84rem; }
   .hero-tag{ left:-8px; bottom:-14px; padding:12px 16px; font-size:.8rem; }
-  .brand-tile{ width:150px; }
+  .brand-tile{ width:88px; height:88px; }
   .catalog-arrow{ width:40px; height:40px; margin-top:-20px; }
   .catalog-arrow--prev{ left:-12px; }
   .catalog-arrow--next{ right:-12px; }
@@ -695,7 +695,7 @@ a.info-row .info-value{ text-decoration:none; }
 .about-panel.sem-foto .about-photo{ display:none; }
 img[data-foto]:not([src]){ visibility:hidden; }
 /* marca sem logo: só o nome, grande e itálico, sem quadrado de fundo */
-.brand-tile.is-nome{ width:auto; padding:0 6px; background:none !important; overflow:visible; }
+.brand-tile.is-nome{ width:auto; height:auto; padding:0 6px; background:none !important; overflow:visible; box-shadow:none; border-radius:0; }
 .brand-nome{ font-family:var(--font-display); font-style:italic; font-size:clamp(1.5rem,2.6vw,2.1rem); color:var(--mauve); white-space:nowrap; }
 /* portfólio vazio */
 .portfolio-vazio{ font-family:var(--font-display); font-style:italic; font-size:clamp(1.4rem,2.6vw,1.9rem); color:var(--text-muted); padding:12px 0 8px; }
